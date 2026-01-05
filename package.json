@@ -1,0 +1,58 @@
+{
+  "name": "claude-agent-sdk-v2-learning",
+  "version": "1.0.0",
+  "description": "Comprehensive learning project for Claude Agent SDK V2 - covering all V2 capabilities and boundaries",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch",
+    "build": "tsc",
+    "test": "vitest",
+    "test:boundaries": "vitest run tests/boundaries",
+    "test:capabilities": "vitest run tests/capabilities",
+    "test:session": "vitest run tests/session-management",
+    "test:performance": "vitest run tests/performance",
+    "test:coverage": "vitest run --coverage",
+    "examples:core": "tsx examples/01-core-api",
+    "examples:tools": "tsx examples/02-builtin-tools",
+    "examples:advanced": "tsx examples/03-advanced-features",
+    "examples:real-world": "tsx examples/04-real-world",
+    "examples:all": "tsx scripts/run-all-examples.ts",
+    "docs:generate": "tsx scripts/generate-docs.ts",
+    "validate": "tsx scripts/validate-examples.ts",
+    "lint": "eslint . --ext .ts",
+    "format": "prettier --write \"**/*.{ts,md,json}\""
+  },
+  "keywords": [
+    "claude",
+    "agent",
+    "sdk",
+    "v2",
+    "typescript",
+    "ai",
+    "anthropic",
+    "learning",
+    "examples"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.1.76",
+    "dotenv": "^16.4.5",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@typescript-eslint/eslint-plugin": "^6.19.0",
+    "@typescript-eslint/parser": "^6.19.0",
+    "@vitest/coverage-v8": "^1.2.0",
+    "eslint": "^8.56.0",
+    "prettier": "^3.2.4",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.3",
+    "vitest": "^1.2.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
