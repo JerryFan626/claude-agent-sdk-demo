@@ -19,6 +19,11 @@ async function multipleSubagentsExample() {
     3. 项目的文档是否完善？`,
 
     options: {
+      permissionMode: "acceptEdits",
+      canUseTool: async (toolName) => {
+        const allowedTools = ['Read', 'Grep', 'Glob', 'WebSearch', 'Task', 'Bash'];
+        return allowedTools.includes(toolName);
+      },
       agents: {
         // 代理 1: 代码审查专家
         'code-reviewer': {
@@ -70,12 +75,30 @@ async function multipleSubagentsExample() {
 
   // 处理消息流
   for await (const message of result) {
-    if (message.type === 'text') {
-      console.log('📝', message.text);
-    } else if (message.type === 'agent_action') {
-      if (message.agentName) {
-        console.log(`\n🤖 [${message.agentName}] ${message.action}`);
+    if (message.type === 'assistant' && message.message?.content) {
+      const textBlocks = message.message.content
+        .filter((block: any) => block.type === 'text')
+        .map((block: any) => block.text)
+        .join('');
+
+      if (textBlocks) {
+        console.log('📝', textBlocks);
       }
+
+      // 显示工具使用
+      const toolUses = message.message.content.filter((block: any) => block.type === 'tool_use');
+      toolUses.forEach((tool: any) => {
+        console.log('🔧 使用工具:', tool.name);
+      });
+    }
+
+    if (message.type === 'result') {
+      console.log('\n' + '='.repeat(50));
+      console.log('✅ 完成!');
+      console.log(`⏱️  耗时: ${message.duration_ms}ms`);
+      console.log(`💰 费用: $${message.total_cost_usd?.toFixed(6) || '0.000000'}`);
+      console.log('='.repeat(50));
+      break;
     }
   }
 }

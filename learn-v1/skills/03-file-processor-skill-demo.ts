@@ -107,18 +107,21 @@ async function runFileProcessorSkillDemo() {
       let toolsUsed: string[] = [];
       let response = '';
 
-      for await (const message of query(prompt, options)) {
+      for await (const message of query({
+        prompt,
+        options,
+      })) {
         // 跟踪所有工具调用
         if (message.type === 'tool_use') {
-          const toolName = message.tool;
+          const toolName = message.tool_name || 'unknown';
           if (!toolsUsed.includes(toolName)) {
             toolsUsed.push(toolName);
           }
 
-          if (toolName === 'Skill') {
+          if (toolName.includes('skill')) {
             skillInvoked = true;
             console.log(`   🎯 File Processor Skill 被触发！`);
-            console.log(`   📦 Skill: ${message.skill || '未知'}`);
+            console.log(`   📦 Skill: ${toolName}`);
           } else {
             console.log(`   🔧 工具调用: ${toolName}`);
           }
@@ -126,8 +129,8 @@ async function runFileProcessorSkillDemo() {
 
         // 显示工具结果的摘要
         if (message.type === 'tool_result') {
-          const preview = message.output?.substring(0, 80) || '';
-          console.log(`   📊 结果预览: ${preview}${message.output && message.output.length > 80 ? '...' : ''}`);
+          const preview = String(message.result || '').substring(0, 80);
+          console.log(`   📊 结果预览: ${preview}${String(message.result || '').length > 80 ? '...' : ''}`);
         }
 
         // 收集最终响应

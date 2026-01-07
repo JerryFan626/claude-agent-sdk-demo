@@ -15,8 +15,14 @@ async function basicSubagentExample() {
   const result = query({
     // 我们给主代理一个需要代码审查的任务
     prompt: "请审查这个项目的 package.json 文件，检查依赖版本是否合理",
-
     options: {
+      // 学习阶段：自动允许常用工具
+      permissionMode: "bypassPermissions",
+      canUseTool: async (toolName) => {
+        // 允许只读工具、WebSearch 和 Task（子代理）
+        const allowedTools = ['Read', 'Grep', 'Glob', 'WebSearch', 'Task', 'Bash'];
+        return allowedTools.includes(toolName);
+      },
       // 定义一个简单的代码审查子代理
       agents: {
         // 子代理的名称
@@ -42,13 +48,32 @@ async function basicSubagentExample() {
 
   // 处理返回的消息
   for await (const message of result) {
-    if (message.type === 'text') {
-      console.log('📝', message.text);
-    } else if (message.type === 'agent_action') {
-      console.log('🤖 代理动作:', message.action);
-      if (message.agentName) {
-        console.log('   使用子代理:', message.agentName);
+    // 处理助手的文本回复
+    if (message.type === 'assistant' && message.message?.content) {
+      const textBlocks = message.message.content
+        .filter((block: any) => block.type === 'text')
+        .map((block: any) => block.text)
+        .join('');
+
+      if (textBlocks) {
+        console.log('📝 助手:', textBlocks);
       }
+
+      // 显示工具使用
+      const toolUses = message.message.content.filter((block: any) => block.type === 'tool_use');
+      toolUses.forEach((tool: any) => {
+        console.log('🔧 使用工具:', tool.name);
+      });
+    }
+
+    // 显示最终结果
+    if (message.type === 'result') {
+      console.log('\n' + '='.repeat(50));
+      console.log('✅ 完成!');
+      console.log(`⏱️  耗时: ${message.duration_ms}ms`);
+      console.log(`💰 费用: $${message.total_cost_usd?.toFixed(6) || '0.000000'}`);
+      console.log('='.repeat(50));
+      break;
     }
   }
 }

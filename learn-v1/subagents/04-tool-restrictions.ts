@@ -19,6 +19,11 @@ async function toolRestrictionsExample() {
     3. 实施一个小的优化改进`,
 
     options: {
+      permissionMode: "acceptEdits",
+      canUseTool: async (toolName) => {
+        const allowedTools = ['Read', 'Write', 'Edit', 'Grep', 'Glob', 'WebSearch', 'Task', 'Bash'];
+        return allowedTools.includes(toolName);
+      },
       agents: {
         // 阶段 1: 只读分析代理 - 安全探索代码
         'read-only-analyzer': {
@@ -102,32 +107,39 @@ async function toolRestrictionsExample() {
     }
   });
 
-  // 追踪使用的代理和工具
-  const agentToolUsage = new Map<string, Set<string>>();
+  // 追踪使用的工具
+  const toolsUsed = new Set<string>();
 
   for await (const message of result) {
-    if (message.type === 'text') {
-      console.log('📝', message.text);
-    } else if (message.type === 'agent_action') {
-      if (message.agentName) {
-        console.log(`\n🔧 [${message.agentName}] ${message.action}`);
+    if (message.type === 'assistant' && message.message?.content) {
+      const textBlocks = message.message.content
+        .filter((block: any) => block.type === 'text')
+        .map((block: any) => block.text)
+        .join('');
+
+      if (textBlocks) {
+        console.log('📝', textBlocks);
       }
-    } else if (message.type === 'tool_use') {
-      const agent = message.agentName || 'main';
-      if (!agentToolUsage.has(agent)) {
-        agentToolUsage.set(agent, new Set());
-      }
-      agentToolUsage.get(agent)!.add(message.toolName);
+
+      // 追踪工具使用
+      const toolUses = message.message.content.filter((block: any) => block.type === 'tool_use');
+      toolUses.forEach((tool: any) => {
+        toolsUsed.add(tool.name);
+        console.log('🔧 使用工具:', tool.name);
+      });
+    }
+
+    if (message.type === 'result') {
+      // 显示工具使用统计和费用
+      console.log('\n' + '='.repeat(50));
+      console.log('✅ 完成!');
+      console.log('📊 使用的工具:', Array.from(toolsUsed).join(', '));
+      console.log(`⏱️  耗时: ${message.duration_ms}ms`);
+      console.log(`💰 费用: $${message.total_cost_usd?.toFixed(6) || '0.000000'}`);
+      console.log('='.repeat(50));
+      break;
     }
   }
-
-  // 显示工具使用统计
-  console.log('\n' + '='.repeat(50));
-  console.log('📊 工具使用统计：');
-  agentToolUsage.forEach((tools, agent) => {
-    console.log(`   [${agent}]: ${Array.from(tools).join(', ')}`);
-  });
-  console.log('='.repeat(50));
 }
 
 // 运行示例
